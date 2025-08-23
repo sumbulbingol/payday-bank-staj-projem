@@ -1,0 +1,10 @@
+rootProject.name = 'payday-bank'
+
+include(
+        'api-gateway',
+        'auth-service',
+        'account-service',
+        'transaction-service',
+        'email-service',
+        'discovery-service'
+)

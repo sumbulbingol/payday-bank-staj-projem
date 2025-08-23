@@ -1,0 +1,15 @@
+<component name="libraryTable">
+  <library name="payday-bank">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/discovery-service.zip!/" />
+      <root url="jar://$PROJECT_DIR$/account-service.zip!/" />
+      <root url="jar://$PROJECT_DIR$/api-gateway.zip!/" />
+      <root url="jar://$PROJECT_DIR$/transaction-service.zip!/" />
+      <root url="jar://$PROJECT_DIR$/email-service.zip!/" />
+      <root url="jar://$PROJECT_DIR$/auth-service.zip!/" />
+      <root url="jar://$PROJECT_DIR$/demo.zip!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>

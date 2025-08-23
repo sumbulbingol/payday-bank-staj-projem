@@ -1,0 +1,41 @@
+plugins {
+    id "org.springframework.boot" version "3.3.2" apply false
+    id "io.spring.dependency-management" version "1.1.6" apply false
+}
+
+allprojects {
+    group = "bank.payday"
+    version = "0.0.1-SNAPSHOT"
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: "java"
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(17)
+        }
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+}
+
+// Ortak (opsiyonel) bağımlılık versiyonlarını istersek burada BOM ile sabitleyebiliriz
+ext {
+    set("springCloudVersion", "2023.0.3") // Spring Cloud Ilford SR3
+}
+
+subprojects {
+    // Spring Cloud BOM’u (modül spring-boot plugin’i uygulayınca etkili olur)
+    configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            // boş
+        }
+    }
+}

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Payday Bank • Mikroservis demo</title>
+    <style>
+        :root{--bg:#0b1020;--panel:#0f1633;--card:#101a3f;--muted:#9fb1ff;--text:#e8ecff;--line:#22306b;--btn:#3b82f6;--ok:#22c55e;--err:#f87171;--chip:#0a1133}
+        *{box-sizing:border-box}
+        html,body{height:100%}
+        body{margin:0;background:radial-gradient(1200px 700px at -10% -20%, #14204d 0%, rgba(20,32,77,0) 60%),var(--bg);color:var(--text);font:14px/1.4 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+        .wrap{max-width:1200px;margin:0 auto;padding:20px 20px 80px}
+
+        /* Header */
+        .top{display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#0f1633 0,#0b122e 100%);position:sticky;top:0;z-index:3;backdrop-filter:saturate(120%) blur(4px)}
+        .brand{display:flex;align-items:center;gap:10px;font-weight:700}
+        .brand .dot{width:10px;height:10px;border-radius:50%;background:#74c0fc;box-shadow:0 0 18px #74c0fc}
+        .note{color:var(--muted);font-size:12px;margin-left:4px}
+        .chip{background:var(--chip);border:1px solid var(--line);color:var(--muted);padding:4px 10px;border-radius:999px;font-size:12px}
+        .grow{flex:1}
+        .svc{display:flex;gap:10px;align-items:center}
+        .svc i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;box-shadow:0 0 12px rgba(0,0,0,.2)}
+        .svc .up{background:var(--ok)} .svc .down{background:var(--err)}
+
+        /* Layout */
+        .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);gap:18px;margin-top:18px}
+        .grid>*{min-width:0}                       /* <-- shrink’e izin ver */
+        @media (max-width:1024px){.grid{grid-template-columns:1fr}}
+        .row2{grid-column:1 / -1}
+
+        /* Card */
+        .card{background:linear-gradient(180deg,#0f1636 0,#0b1433 100%);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+        .card h3{margin:0;padding:16px;font-size:16px;border-bottom:1px solid var(--line);color:#dbe4ff}
+        .card .body{padding:16px}
+
+        /* Controls */
+        .row{display:flex;gap:10px;margin:10px 0}
+        .row>*{min-width:0}                        /* <-- iç öğeler de taşmasın */
+        input,select,button,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0e1540;color:var(--text)}
+        select{appearance:none}
+        button{cursor:pointer;background:var(--btn);border:none;font-weight:700}
+        button.ghost{background:#1b254f}
+        button:disabled{opacity:.6;cursor:not-allowed}
+        .muted{color:var(--muted)} .ok{color:var(--ok)} .err{color:var(--err)}
+        pre{background:#0a1133;padding:12px;border-radius:12px;border:1px solid var(--line);overflow:auto;max-height:260px;white-space:pre-wrap;overflow-wrap:anywhere} /* <-- uzun token sar */
+        table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+        th,td{padding:10px 12px;border-bottom:1px solid #19306a;text-align:left;white-space:nowrap}
+        th{background:#101b46;color:#c8d3ff;font-weight:600}
+        tbody tr:hover{background:#0e1a49}
+
+        /* Inline prefix labels inside inputs */
+        .pref{position:relative}
+        .pref>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none}
+        .pref>input,.pref>select{padding-left:12px}
+
+        /* helpers */
+        .right{display:flex;justify-content:flex-end}
+        .inline{display:flex;gap:8px;align-items:center}
+        .sep{height:1px;background:var(--line);margin:12px 0}
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="top">
+        <div class="brand"><span class="dot"></span>Payday Bank <span class="note">Mikroservis demo</span></div>
+        <span class="chip">Gateway: 8080</span>
+        <div class="grow"></div>
+        <div class="svc">
+            <span id="sessionChip" class="chip">Oturum kapalı</span>
+            <span class="inline"><i id="authDot" class="down"></i>Auth</span>
+            <span class="inline"><i id="accDot" class="down"></i>Account</span>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- AUTH -->
+        <div class="card">
+            <h3>Giriş / Kayıt</h3>
+            <div class="body">
+                <div class="row"><label class="pref" style="width:100%"><span>username:</span><input id="u" autocomplete="username" placeholder="ör: sumbul"></label></div>
+                <div class="row"><label class="pref" style="width:100%"><span>password:</span><input id="p" type="password" autocomplete="current-password" placeholder="ör: P@ssw0rd!"></label></div>
+                <div class="row"><button id="signin">Giriş Yap</button><button id="signup" class="ghost">Kayıt Ol</button></div>
+
+                <pre id="tokenBox" class="muted">(henüz token yok)</pre>
+                <div class="row"><button id="copyTok" class="ghost">Token’ı Kopyala</button><button id="logout" class="ghost">Çıkış</button></div>
+                <div id="authStat" class="muted">—</div>
+
+                <div class="sep"></div>
+                <div class="row"><button id="whoami" class="ghost">Ben Kimim? (/me)</button></div>
+                <pre id="meOut" class="muted">(–)</pre>
+            </div>
+        </div>
+
+        <!-- ACCOUNTS -->
+        <div class="card">
+            <h3>Hesaplar</h3>
+            <div class="body">
+                <div class="row">
+                    <label class="pref" style="flex:1"><span>type:</span>
+                        <select id="accType"><option>CHECKING</option><option>SAVINGS</option></select>
+                    </label>
+                    <label class="pref" style="flex:1"><span>balance:</span><input id="accBalance" type="number" step="1" value="1000"></label>
+                </div>
+                <div class="row">
+                    <label class="pref" style="flex:1"><span>userId:</span><input id="accUserId" type="number" value="901"></label>
+                    <button id="createAcc" style="flex:1">Hesap Oluştur</button>
+                </div>
+                <div class="row">
+                    <label class="pref" style="flex:1"><span>userId:</span><input id="listUserId" type="number" value="901"></label>
+                    <button id="listAcc" style="flex:1">Kullanıcının Hesaplarını Listele</button>
+                </div>
+                <div id="accOutBox"><pre id="accOut" class="muted">(–)</pre></div>
+            </div>
+        </div>
+
+        <!-- TRANSFER -->
+        <div class="card row2">
+            <h3>Transfer</h3>
+            <div class="body">
+                <div class="row">
+                    <label class="pref" style="flex:1"><span>fromAccountId:</span><input id="fromId" type="number" placeholder="örn: 10"></label>
+                    <label class="pref" style="flex:1"><span>toAccountId:</span><input id="toId" type="number" placeholder="örn: 11"></label>
+                </div>
+                <div class="row">
+                    <label class="pref" style="flex:1"><span>amount:</span><input id="amount" type="number" step="1" value="100"></label>
+                    <button id="transferBtn" style="flex:1">Transfer Yap</button>
+                </div>
+                <pre id="txOut" class="muted">(–)</pre>
+            </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="card row2">
+            <h3>Hesap Geçmişi</h3>
+            <div class="body">
+                <div class="row">
+                    <label class="pref" style="flex:1"><span>accountId:</span><input id="histId" type="number" placeholder="örn: 10"></label>
+                    <button id="histBtn" style="flex:1">Geçmişi Getir</button>
+                </div>
+                <pre id="histOut" class="muted">Not: Transaction Service’te <code>/transactions/history/{id}</code> yoksa 404 döner.</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const $=(id)=>document.getElementById(id);
+    let TOKEN=null;
+    const setDot=(el,up)=>{el.classList.toggle('up',!!up);el.classList.toggle('down',!up);};
+    const show=(el,data)=>{el.textContent=(typeof data==='string')?data:JSON.stringify(data,null,2);};
+    const authHeader=()=> TOKEN?{'Authorization':'Bearer '+TOKEN}:{};
+    async function call(path,{method='GET',body,auth=true}={}){const res=await fetch(path,{method,headers:{'Content-Type':'application/json',...(auth?authHeader():{})},body:body?JSON.stringify(body):undefined});let data;const ct=res.headers.get('content-type')||'';try{data=ct.includes('application/json')?await res.json():await res.text();}catch{data=await res.text();}if(!res.ok)throw{status:res.status,data};return data;}
+    function tableHTML(rows){if(!Array.isArray(rows)||!rows.length)return'<pre class="muted">(kayıt yok)</pre>';const heads=['Hesap #','Tür','Bakiye','Versiyon'];const t=rows.map(r=>`<tr><td>#${r.id}</td><td>${r.accountType}</td><td>₺${Number(r.balance).toLocaleString('tr-TR',{minimumFractionDigits:2})}</td><td>${r.version}</td></tr>`).join('');return `<table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${t}</tbody></table>`;}
+    (function prefixFit(){const items=[...document.querySelectorAll('.pref')].map(w=>[w.querySelector('input,select'),w.querySelector('span')]);function fit(){items.forEach(([el,sp])=>{el.style.paddingLeft=(sp.getBoundingClientRect().width+12)+'px';});}window.addEventListener('resize',fit);window.requestAnimationFrame(fit);})();
+
+    (async ()=>{try{await (await fetch('/actuator/health')).json();$('sessionChip').textContent=(TOKEN?'Oturum açık':'Oturum kapalı');}catch{}try{const h=await (await fetch('/AUTH-SERVICE/actuator/health')).json();setDot($('authDot'),h.status==='UP');}catch{setDot($('authDot'),false);}try{const h=await (await fetch('/ACCOUNT-SERVICE/actuator/health')).json();setDot($('accDot'),h.status==='UP');}catch{setDot($('accDot'),false);}})();
+
+    $('signup').onclick=async()=>{try{const data=await call('/auth/signup',{method:'POST',auth:false,body:{username:$('u').value,password:$('p').value,roles:['USER']}});TOKEN=data.accessToken||data.token||data.jwt||data.access_token||null;show($('tokenBox'),TOKEN?{accessToken:TOKEN}:data);$('authStat').innerHTML=TOKEN?'<span class="ok">Kayıt başarılı, token alındı.</span>':'<span class="err">Token bulunamadı!</span>';$('sessionChip').textContent=TOKEN?'Oturum açık':'Oturum kapalı';}catch(e){show($('tokenBox'),e.data);$('authStat').innerHTML='<span class="err">Kayıt hatası</span>';}};
+    $('signin').onclick=async()=>{try{let data;try{data=await call('/auth/login',{method:'POST',auth:false,body:{username:$('u').value,password:$('p').value}});}catch{data=await call('/auth/signin',{method:'POST',auth:false,body:{username:$('u').value,password:$('p').value}});}TOKEN=data.accessToken||data.token||data.jwt||data.access_token||null;show($('tokenBox'),TOKEN?{accessToken:TOKEN}:data);$('authStat').innerHTML=TOKEN?'<span class="ok">Giriş başarılı, token alındı.</span>':'<span class="err">Token bulunamadı!</span>';$('sessionChip').textContent=TOKEN?'Oturum açık':'Oturum kapalı';}catch(e){show($('tokenBox'),e.data);$('authStat').innerHTML='<span class="err">Giriş hatası</span>';}};
+    $('logout').onclick=()=>{TOKEN=null;$('tokenBox').textContent='(henüz token yok)';$('sessionChip').textContent='Oturum kapalı';$('authStat').textContent='—';};
+    $('copyTok').onclick=async()=>{if(!TOKEN)return;await navigator.clipboard.writeText(TOKEN);$('authStat').innerHTML='<span class="ok">Kopyalandı.</span>';};
+    $('whoami').onclick=async()=>{try{const data=await call('/me');show($('meOut'),data);}catch(e){show($('meOut'),e.data);}};
+    $('createAcc').onclick=async()=>{try{const payload={accountType:$('accType').value,balance:Number($('accBalance').value),userId:Number($('accUserId').value)};await call('/accounts/create',{method:'POST',body:payload});try{const list=await call('/accounts/user/'+payload.userId);$('accOutBox').innerHTML=tableHTML(list);}catch{}}catch(e){$('accOutBox').innerHTML=`<pre class="err">${typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2)}</pre>`;}};
+    $('listAcc').onclick=async()=>{try{const uid=Number($('listUserId').value);const data=await call('/accounts/user/'+uid);$('accOutBox').innerHTML=tableHTML(data);}catch(e){$('accOutBox').innerHTML=`<pre class="err">${typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2)}</pre>`;}};
+    $('transferBtn').onclick=async()=>{const body={fromAccountId:Number($('fromId').value),toAccountId:Number($('toId').value),amount:Number($('amount').value)};try{try{const data=await call('/transactions/transfer',{method:'POST',body});show($('txOut'),data);}catch(e1){if(e1.status===404){const data=await call('/accounts/transfer',{method:'POST',body});show($('txOut'),data);}else throw e1;}}catch(e){show($('txOut'),e.data);}};
+    $('histBtn').onclick=async()=>{try{const data=await call('/transactions/history/'+Number($('histId').value));show($('histOut'),data);}catch(e){show($('histOut'),e.data);}};
+</script>
+</body>
+</html>
