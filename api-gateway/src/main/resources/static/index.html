@@ -1,169 +1,400 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="dark">
 <head>
     <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Payday Bank • Mikroservis demo</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>Payday Bank</title>
     <style>
-        :root{--bg:#0b1020;--panel:#0f1633;--card:#101a3f;--muted:#9fb1ff;--text:#e8ecff;--line:#22306b;--btn:#3b82f6;--ok:#22c55e;--err:#f87171;--chip:#0a1133}
-        *{box-sizing:border-box}
-        html,body{height:100%}
-        body{margin:0;background:radial-gradient(1200px 700px at -10% -20%, #14204d 0%, rgba(20,32,77,0) 60%),var(--bg);color:var(--text);font:14px/1.4 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
-        .wrap{max-width:1200px;margin:0 auto;padding:20px 20px 80px}
-
-        /* Header */
-        .top{display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#0f1633 0,#0b122e 100%);position:sticky;top:0;z-index:3;backdrop-filter:saturate(120%) blur(4px)}
-        .brand{display:flex;align-items:center;gap:10px;font-weight:700}
-        .brand .dot{width:10px;height:10px;border-radius:50%;background:#74c0fc;box-shadow:0 0 18px #74c0fc}
-        .note{color:var(--muted);font-size:12px;margin-left:4px}
-        .chip{background:var(--chip);border:1px solid var(--line);color:var(--muted);padding:4px 10px;border-radius:999px;font-size:12px}
+        :root{ --radius:18px; --dur:480ms; --e:ease; --ok:#22c55e; --err:#f87171;
+            --bg1:#070b14; --bg2:#0d1830; --panel:#0f1a32; --panel-2:#111f3c;
+            --text:#e8eeff; --muted:#a8b6e8; --line:#1e2a4d; --primary:#3b82f6; --primary-2:#2563eb;
+            --shadow:0 20px 60px rgba(0,0,0,.45); }
+        [data-theme="light"]{ --bg1:#eef5ff; --bg2:#dfe9ff; --panel:#ffffff; --panel-2:#f6f9ff;
+            --text:#0b1324; --muted:#51607f; --line:#e6edff; --primary:#2563eb; --primary-2:#1d4ed8;
+            --shadow:0 20px 50px rgba(31,78,162,.18); }
+        *{box-sizing:border-box} html,body{height:100%}
+        body{ margin:0;color:var(--text); font:14px/1.45 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;
+            background: radial-gradient(1200px 700px at -20% -30%, rgba(59,130,246,.08), transparent 55%),
+            radial-gradient(900px 500px at 120% 10%, rgba(59,130,246,.10), transparent 60%),
+            linear-gradient(180deg,var(--bg1),var(--bg2)); }
+        .wrap{max-width:1100px;margin:28px auto;padding:0 18px}
+        .top{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);
+            background:linear-gradient(180deg,var(--panel-2),var(--panel));border-radius:999px;box-shadow:var(--shadow)}
+        .brand{font-weight:800;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.03)}
         .grow{flex:1}
-        .svc{display:flex;gap:10px;align-items:center}
-        .svc i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;box-shadow:0 0 12px rgba(0,0,0,.2)}
-        .svc .up{background:var(--ok)} .svc .down{background:var(--err)}
+        .toggle{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+            background:linear-gradient(180deg,var(--panel),var(--panel-2));cursor:pointer;user-select:none}
 
-        /* Layout */
-        .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);gap:18px;margin-top:18px}
-        .grid>*{min-width:0}                       /* <-- shrink’e izin ver */
-        @media (max-width:1024px){.grid{grid-template-columns:1fr}}
+        /* Auth kartı */
+        .card{position:relative;margin:22px auto 24px;height:520px;max-width:100%;
+            border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);
+            padding:0;overflow:hidden;background:linear-gradient(180deg,var(--panel-2) 0%,var(--panel) 100%)}
+        .card-inner{position:relative;height:100%;display:grid;grid-template-columns:1fr 1fr}
+        .cta{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:12px;border-right:1px solid var(--line)}
+        .cta.right{border-left:1px solid var(--line);border-right:none}
+        .cta h2{margin:0;font-size:24px;letter-spacing:.3px}.cta p{margin:0;color:var(--muted)}
+        .cta .ghost{margin-top:6px;min-width:200px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);
+            background:transparent;color:var(--text);font-weight:700;cursor:pointer;transition:transform .2s var(--e), border-color .2s var(--e)}
+        .cta .ghost:hover{transform:translateY(-1px);border-color:var(--primary)}
+        .slab{position:absolute;top:0;left:50%;width:50%;height:100%;padding:18px;transition:left var(--dur) var(--e);
+            display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--panel),var(--panel-2));box-shadow:var(--shadow)}
+        .slab-inner{width:min(95%,460px)} .form h3{margin:0 0 10px 0;font-size:18px}
+        .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .row{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+        label{font-size:11.5px;color:var(--muted)}
+        input,select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+            background:color-mix(in srgb, var(--panel) 92%, transparent);color:var(--text);outline:none}
+        button.primary{width:100%;padding:11px 14px;border-radius:12px;border:none;
+            background:linear-gradient(180deg,var(--primary),var(--primary-2));color:#fff;font-weight:800;cursor:pointer;letter-spacing:.2px}
+        .hint{color:var(--muted);font-size:12px;margin-top:6px;min-height:14px}
+        .auth[data-mode="signin"] .slab{left:0}
+        @media (max-width:900px){.card{height:auto}.card-inner{display:block}.cta{display:none}.slab{position:relative;width:100%;left:0;border-top:1px solid var(--line)}}
+
+        /* App alanı */
+        .app{display:none;gap:16px}
+        .box{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:linear-gradient(180deg,var(--panel-2),var(--panel));box-shadow:var(--shadow)}
+        .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+        .ok{color:var(--ok)} .err{color:var(--err)}
+        .appgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
         .row2{grid-column:1 / -1}
-
-        /* Card */
-        .card{background:linear-gradient(180deg,#0f1636 0,#0b1433 100%);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
-        .card h3{margin:0;padding:16px;font-size:16px;border-bottom:1px solid var(--line);color:#dbe4ff}
-        .card .body{padding:16px}
-
-        /* Controls */
-        .row{display:flex;gap:10px;margin:10px 0}
-        .row>*{min-width:0}                        /* <-- iç öğeler de taşmasın */
-        input,select,button,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0e1540;color:var(--text)}
-        select{appearance:none}
-        button{cursor:pointer;background:var(--btn);border:none;font-weight:700}
-        button.ghost{background:#1b254f}
-        button:disabled{opacity:.6;cursor:not-allowed}
-        .muted{color:var(--muted)} .ok{color:var(--ok)} .err{color:var(--err)}
-        pre{background:#0a1133;padding:12px;border-radius:12px;border:1px solid var(--line);overflow:auto;max-height:260px;white-space:pre-wrap;overflow-wrap:anywhere} /* <-- uzun token sar */
+        .btn{display:inline-block;padding:10px 14px;border-radius:12px;border:none;cursor:pointer;background:linear-gradient(180deg,var(--primary),var(--primary-2));color:#fff;font-weight:700}
+        .ghostbtn{background:transparent;border:1px solid var(--line);color:var(--text)}
+        pre{margin:8px 0 0 0;padding:10px;border-radius:12px;background:#0a1330;border:1px solid var(--line);max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#cfe1ff}
         table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-        th,td{padding:10px 12px;border-bottom:1px solid #19306a;text-align:left;white-space:nowrap}
-        th{background:#101b46;color:#c8d3ff;font-weight:600}
-        tbody tr:hover{background:#0e1a49}
-
-        /* Inline prefix labels inside inputs */
-        .pref{position:relative}
-        .pref>span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none}
-        .pref>input,.pref>select{padding-left:12px}
-
-        /* helpers */
-        .right{display:flex;justify-content:flex-end}
-        .inline{display:flex;gap:8px;align-items:center}
-        .sep{height:1px;background:var(--line);margin:12px 0}
+        th,td{padding:8px 10px;border-bottom:1px solid #1b2b5e;text-align:left} th{background:#10214a}
     </style>
 </head>
 <body>
 <div class="wrap">
     <div class="top">
-        <div class="brand"><span class="dot"></span>Payday Bank <span class="note">Mikroservis demo</span></div>
-        <span class="chip">Gateway: 8080</span>
+        <div class="brand">Payday Bank</div>
         <div class="grow"></div>
-        <div class="svc">
-            <span id="sessionChip" class="chip">Oturum kapalı</span>
-            <span class="inline"><i id="authDot" class="down"></i>Auth</span>
-            <span class="inline"><i id="accDot" class="down"></i>Account</span>
-        </div>
+        <div id="logoutBtn" class="toggle" style="display:none" title="Çıkış Yap">⎋ Çıkış</div>
+        <div id="themeToggle" class="toggle" title="Tema değiştir">🌙 / 🌞</div>
     </div>
 
-    <div class="grid">
-        <!-- AUTH -->
-        <div class="card">
-            <h3>Giriş / Kayıt</h3>
-            <div class="body">
-                <div class="row"><label class="pref" style="width:100%"><span>username:</span><input id="u" autocomplete="username" placeholder="ör: sumbul"></label></div>
-                <div class="row"><label class="pref" style="width:100%"><span>password:</span><input id="p" type="password" autocomplete="current-password" placeholder="ör: P@ssw0rd!"></label></div>
-                <div class="row"><button id="signin">Giriş Yap</button><button id="signup" class="ghost">Kayıt Ol</button></div>
+    <!-- AUTH -->
+    <section id="auth" class="card auth" data-mode="signup">
+        <div class="card-inner">
+            <aside class="cta left">
+                <h2>Tekrar Merhaba!</h2><p>Hesabın varsa giriş yap.</p>
+                <button id="toSignIn" class="ghost">SIGN IN</button>
+            </aside>
+            <aside class="cta right">
+                <h2>Merhaba, Dostum!</h2><p>Hızla kayıt olup yolculuğa başla.</p>
+                <button id="toSignUp" class="ghost">SIGN UP</button>
+            </aside>
 
-                <pre id="tokenBox" class="muted">(henüz token yok)</pre>
-                <div class="row"><button id="copyTok" class="ghost">Token’ı Kopyala</button><button id="logout" class="ghost">Çıkış</button></div>
-                <div id="authStat" class="muted">—</div>
+            <div class="slab">
+                <div class="slab-inner">
+                    <!-- Sign Up -->
+                    <form id="formSignup" class="form" autocomplete="on">
+                        <h3>Kayıt Ol</h3>
+                        <div class="row"><label for="su_username">Customer Name</label><input id="su_username" required placeholder="ör: sumbul"></div>
+                        <div class="row"><label for="su_email">email</label><input id="su_email" type="email" required placeholder="ör: smblbngl@gmail.com"></div>
+                        <div class="grid">
+                            <div class="row"><label for="su_first">first Name</label><input id="su_first" placeholder="ör: Sumbul"></div>
+                            <div class="row"><label for="su_last">last Name</label><input id="su_last" placeholder="ör: Bingöl"></div>
+                        </div>
+                        <div class="grid">
+                            <div class="row"><label for="su_phone">phone</label><input id="su_phone" type="tel" placeholder="+90..."></div>
+                            <div class="row"><label for="su_gender">gender</label>
+                                <select id="su_gender"><option value="">—</option><option>FEMALE</option><option>MALE</option><option>OTHER</option></select>
+                            </div>
+                        </div>
+                        <div class="row"><label for="su_dob">Date of Birthday</label><input id="su_dob" type="date" placeholder="gg.aa.yyyy"></div>
+                        <div class="row"><label for="su_password">password</label><input id="su_password" type="password" required placeholder="ör: P@ssw0rd!"></div>
+                        <button class="primary" type="submit">Kayıt Ol</button>
+                        <div id="su_hint" class="hint"></div>
+                    </form>
 
-                <div class="sep"></div>
-                <div class="row"><button id="whoami" class="ghost">Ben Kimim? (/me)</button></div>
-                <pre id="meOut" class="muted">(–)</pre>
+                    <!-- Sign In -->
+                    <form id="formSignin" class="form" autocomplete="on" style="display:none">
+                        <h3>Giriş Yap</h3>
+                        <div class="row"><label for="si_username">Customer Name</label><input id="si_username" required placeholder="ör: sumbul"></div>
+                        <div class="row"><label for="si_password">password</label><input id="si_password" type="password" required placeholder="ör: P@ssw0rd!"></div>
+                        <button class="primary" type="submit">Giriş Yap</button>
+                        <div id="si_hint" class="hint"></div>
+                    </form>
+                </div>
             </div>
         </div>
+    </section>
 
-        <!-- ACCOUNTS -->
-        <div class="card">
-            <h3>Hesaplar</h3>
-            <div class="body">
-                <div class="row">
-                    <label class="pref" style="flex:1"><span>type:</span>
+    <!-- APP -->
+    <section id="app" class="app" style="display:none">
+        <div class="box" id="welcomeBox">
+            <h3 id="helloTitle">Hoş geldin 👋</h3>
+            <p class="muted" id="helloDesc">Giriş başarılı. Bundan sonra hesap oluşturma, transfer vb. alanlar burada görünecek.</p>
+            <div class="chips"><span class="chip">Auth ✔</span><span class="chip">Account</span><span class="chip">Transaction</span></div>
+        </div>
+
+        <div class="appgrid">
+            <!-- Hesaplar -->
+            <div class="box">
+                <h4>Hesaplar</h4>
+                <div class="grid">
+                    <div class="row"><label for="accType">Type</label>
                         <select id="accType"><option>CHECKING</option><option>SAVINGS</option></select>
-                    </label>
-                    <label class="pref" style="flex:1"><span>balance:</span><input id="accBalance" type="number" step="1" value="1000"></label>
+                    </div>
+                    <div class="row"><label for="accBalance">Balance</label>
+                        <input id="accBalance" type="number" step="1" value="1000">
+                    </div>
                 </div>
-                <div class="row">
-                    <label class="pref" style="flex:1"><span>userId:</span><input id="accUserId" type="number" value="901"></label>
-                    <button id="createAcc" style="flex:1">Hesap Oluştur</button>
+                <!-- userId (opsiyonel) -->
+                <div class="row" id="uidRow" style="display:block">
+                    <label for="uidManual">Customer id</label>
+                    <input id="uidManual" type="number" placeholder="örn: 901">
                 </div>
-                <div class="row">
-                    <label class="pref" style="flex:1"><span>userId:</span><input id="listUserId" type="number" value="901"></label>
-                    <button id="listAcc" style="flex:1">Kullanıcının Hesaplarını Listele</button>
+                <div class="grid">
+                    <button id="btnCreateAcc" class="btn">Hesap Oluştur</button>
+                    <button id="btnListMine" class="btn ghostbtn">Hesaplarımı Listele</button>
                 </div>
-                <div id="accOutBox"><pre id="accOut" class="muted">(–)</pre></div>
+                <div id="accOut"><pre class="muted">(—)</pre></div>
             </div>
-        </div>
 
-        <!-- TRANSFER -->
-        <div class="card row2">
-            <h3>Transfer</h3>
-            <div class="body">
-                <div class="row">
-                    <label class="pref" style="flex:1"><span>fromAccountId:</span><input id="fromId" type="number" placeholder="örn: 10"></label>
-                    <label class="pref" style="flex:1"><span>toAccountId:</span><input id="toId" type="number" placeholder="örn: 11"></label>
+            <!-- Transfer -->
+            <div class="box">
+                <h4>Transfer</h4>
+                <div class="grid">
+                    <div class="row"><label for="fromId">from Account Id</label><input id="fromId" type="number" placeholder="örn: 6"></div>
+                    <div class="row"><label for="toId">To Account Id</label><input id="toId" type="number" placeholder="örn: 7"></div>
                 </div>
-                <div class="row">
-                    <label class="pref" style="flex:1"><span>amount:</span><input id="amount" type="number" step="1" value="100"></label>
-                    <button id="transferBtn" style="flex:1">Transfer Yap</button>
+                <div class="grid">
+                    <div class="row"><label for="amount">amount</label><input id="amount" type="number" step="1" value="100"></div>
+                    <div class="row"><label>&nbsp;</label><button id="btnTransfer" class="btn">Transfer Yap</button></div>
                 </div>
-                <pre id="txOut" class="muted">(–)</pre>
+                <div id="txOut"><pre class="muted">(—)</pre></div>
             </div>
-        </div>
 
-        <!-- HISTORY -->
-        <div class="card row2">
-            <h3>Hesap Geçmişi</h3>
-            <div class="body">
-                <div class="row">
-                    <label class="pref" style="flex:1"><span>accountId:</span><input id="histId" type="number" placeholder="örn: 10"></label>
-                    <button id="histBtn" style="flex:1">Geçmişi Getir</button>
+            <!-- Geçmiş -->
+            <div class="box row2">
+                <h4>Hesap Geçmişi</h4>
+                <div class="grid">
+                    <div class="row"><label for="histId">Account Id</label><input id="histId" type="number" placeholder="örn: 6"></div>
+                    <div class="row"><label>&nbsp;</label><button id="btnHist" class="btn">Geçmişi Getir</button></div>
                 </div>
-                <pre id="histOut" class="muted">Not: Transaction Service’te <code>/transactions/history/{id}</code> yoksa 404 döner.</pre>
+                <div id="histOut"><pre class="muted">(—)</pre></div>
             </div>
         </div>
-    </div>
+    </section>
 </div>
 
 <script>
-    const $=(id)=>document.getElementById(id);
-    let TOKEN=null;
-    const setDot=(el,up)=>{el.classList.toggle('up',!!up);el.classList.toggle('down',!up);};
-    const show=(el,data)=>{el.textContent=(typeof data==='string')?data:JSON.stringify(data,null,2);};
-    const authHeader=()=> TOKEN?{'Authorization':'Bearer '+TOKEN}:{};
-    async function call(path,{method='GET',body,auth=true}={}){const res=await fetch(path,{method,headers:{'Content-Type':'application/json',...(auth?authHeader():{})},body:body?JSON.stringify(body):undefined});let data;const ct=res.headers.get('content-type')||'';try{data=ct.includes('application/json')?await res.json():await res.text();}catch{data=await res.text();}if(!res.ok)throw{status:res.status,data};return data;}
-    function tableHTML(rows){if(!Array.isArray(rows)||!rows.length)return'<pre class="muted">(kayıt yok)</pre>';const heads=['Hesap #','Tür','Bakiye','Versiyon'];const t=rows.map(r=>`<tr><td>#${r.id}</td><td>${r.accountType}</td><td>₺${Number(r.balance).toLocaleString('tr-TR',{minimumFractionDigits:2})}</td><td>${r.version}</td></tr>`).join('');return `<table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${t}</tbody></table>`;}
-    (function prefixFit(){const items=[...document.querySelectorAll('.pref')].map(w=>[w.querySelector('input,select'),w.querySelector('span')]);function fit(){items.forEach(([el,sp])=>{el.style.paddingLeft=(sp.getBoundingClientRect().width+12)+'px';});}window.addEventListener('resize',fit);window.requestAnimationFrame(fit);})();
+    /* ================== THEME ================== */
+    const root = document.documentElement;
+    const savedTheme = localStorage.getItem('payday.theme');
+    if(savedTheme){ root.setAttribute('data-theme', savedTheme); }
+    document.getElementById('themeToggle').onclick = () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('payday.theme', next);
+    };
 
-    (async ()=>{try{await (await fetch('/actuator/health')).json();$('sessionChip').textContent=(TOKEN?'Oturum açık':'Oturum kapalı');}catch{}try{const h=await (await fetch('/AUTH-SERVICE/actuator/health')).json();setDot($('authDot'),h.status==='UP');}catch{setDot($('authDot'),false);}try{const h=await (await fetch('/ACCOUNT-SERVICE/actuator/health')).json();setDot($('accDot'),h.status==='UP');}catch{setDot($('accDot'),false);}})();
+    /* ================== STATE & HELPERS ================== */
+    let TOKEN = null, ME = null, HANDLERS_BOUND = false;
+    const show = (el, msg, ok=false) => { el.textContent = msg || ''; el.style.color = ok ? 'var(--ok)' : 'var(--muted)'; };
+    const write = (id, html) => { const el = document.getElementById(id); if(el) el.innerHTML = html; };
 
-    $('signup').onclick=async()=>{try{const data=await call('/auth/signup',{method:'POST',auth:false,body:{username:$('u').value,password:$('p').value,roles:['USER']}});TOKEN=data.accessToken||data.token||data.jwt||data.access_token||null;show($('tokenBox'),TOKEN?{accessToken:TOKEN}:data);$('authStat').innerHTML=TOKEN?'<span class="ok">Kayıt başarılı, token alındı.</span>':'<span class="err">Token bulunamadı!</span>';$('sessionChip').textContent=TOKEN?'Oturum açık':'Oturum kapalı';}catch(e){show($('tokenBox'),e.data);$('authStat').innerHTML='<span class="err">Kayıt hatası</span>';}};
-    $('signin').onclick=async()=>{try{let data;try{data=await call('/auth/login',{method:'POST',auth:false,body:{username:$('u').value,password:$('p').value}});}catch{data=await call('/auth/signin',{method:'POST',auth:false,body:{username:$('u').value,password:$('p').value}});}TOKEN=data.accessToken||data.token||data.jwt||data.access_token||null;show($('tokenBox'),TOKEN?{accessToken:TOKEN}:data);$('authStat').innerHTML=TOKEN?'<span class="ok">Giriş başarılı, token alındı.</span>':'<span class="err">Token bulunamadı!</span>';$('sessionChip').textContent=TOKEN?'Oturum açık':'Oturum kapalı';}catch(e){show($('tokenBox'),e.data);$('authStat').innerHTML='<span class="err">Giriş hatası</span>';}};
-    $('logout').onclick=()=>{TOKEN=null;$('tokenBox').textContent='(henüz token yok)';$('sessionChip').textContent='Oturum kapalı';$('authStat').textContent='—';};
-    $('copyTok').onclick=async()=>{if(!TOKEN)return;await navigator.clipboard.writeText(TOKEN);$('authStat').innerHTML='<span class="ok">Kopyalandı.</span>';};
-    $('whoami').onclick=async()=>{try{const data=await call('/me');show($('meOut'),data);}catch(e){show($('meOut'),e.data);}};
-    $('createAcc').onclick=async()=>{try{const payload={accountType:$('accType').value,balance:Number($('accBalance').value),userId:Number($('accUserId').value)};await call('/accounts/create',{method:'POST',body:payload});try{const list=await call('/accounts/user/'+payload.userId);$('accOutBox').innerHTML=tableHTML(list);}catch{}}catch(e){$('accOutBox').innerHTML=`<pre class="err">${typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2)}</pre>`;}};
-    $('listAcc').onclick=async()=>{try{const uid=Number($('listUserId').value);const data=await call('/accounts/user/'+uid);$('accOutBox').innerHTML=tableHTML(data);}catch(e){$('accOutBox').innerHTML=`<pre class="err">${typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2)}</pre>`;}};
-    $('transferBtn').onclick=async()=>{const body={fromAccountId:Number($('fromId').value),toAccountId:Number($('toId').value),amount:Number($('amount').value)};try{try{const data=await call('/transactions/transfer',{method:'POST',body});show($('txOut'),data);}catch(e1){if(e1.status===404){const data=await call('/accounts/transfer',{method:'POST',body});show($('txOut'),data);}else throw e1;}}catch(e){show($('txOut'),e.data);}};
-    $('histBtn').onclick=async()=>{try{const data=await call('/transactions/history/'+Number($('histId').value));show($('histOut'),data);}catch(e){show($('histOut'),e.data);}};
+    // ÇALIŞAN DOSYADAKİ call() İLE AYNI MANTIĞI KULLAN
+    async function call(path,{method='GET',body,auth=true,headers={}}={}){
+        const hdrs={'Content-Type':'application/json',...(auth && TOKEN?{'Authorization':'Bearer '+TOKEN}:{}) ,...headers};
+        const res = await fetch(path,{method,headers:hdrs,body:body!==undefined?JSON.stringify(body):undefined});
+        const ct = res.headers.get('content-type')||''; let data;
+        try{ data = ct.includes('application/json') ? await res.json() : await res.text(); }
+        catch{ data = await res.text(); }
+        if(!res.ok) throw {status:res.status,data};
+        return data;
+    }
+
+    function tableHTML(rows){
+        if(!Array.isArray(rows) || !rows.length) return '<pre class="muted">(kayıt yok)</pre>';
+        const heads=['Hesap #','Tür','Bakiye','Versiyon'];
+        const t = rows.map(r=>`<tr><td>#${r.id}</td><td>${r.accountType}</td><td>${Number(r.balance).toLocaleString('tr-TR',{minimumFractionDigits:2})}</td><td>${r.version??'-'}</td></tr>`).join('');
+        return `<table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${t}</tbody></table>`;
+    }
+
+    /* ================== AUTH MODE ================== */
+    const authEl = document.getElementById('auth');
+    const formSignup = document.getElementById('formSignup');
+    const formSignin = document.getElementById('formSignin');
+    function setMode(mode){
+        authEl.setAttribute('data-mode', mode);
+        const isSignin = mode === 'signin';
+        formSignin.style.display = isSignin ? 'block' : 'none';
+        formSignup.style.display = isSignin ? 'none' : 'block';
+        localStorage.setItem('payday.mode', mode);
+    }
+    document.getElementById('toSignIn').onclick = () => setMode('signin');
+    document.getElementById('toSignUp').onclick = () => setMode('signup');
+    setMode(localStorage.getItem('payday.mode') || 'signup');
+
+    /* ================== LOGIN/SIGNUP ================== */
+    formSignup.addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const hint = document.getElementById('su_hint');
+        show(hint,'Kayıt gönderiliyor…');
+        const payload = {
+            username: document.getElementById('su_username').value.trim(),
+            password: document.getElementById('su_password').value,
+            email   : document.getElementById('su_email').value.trim(),
+            firstName: (document.getElementById('su_first').value.trim() || document.getElementById('su_username').value.trim()),
+            lastName : (document.getElementById('su_last').value.trim()  || "."),
+            phone    : (document.getElementById('su_phone').value.trim() || null),
+            gender   : document.getElementById('su_gender').value || null,
+            dob      : document.getElementById('su_dob').value || null
+        };
+        try{
+            const data = await call('/auth/signup',{method:'POST',auth:false,body:payload});
+            // çalışan dosyada signup da token dönebiliyor; dönerse alalım
+            TOKEN = data.accessToken || data.token || data.jwt || data.access_token || null;
+            show(hint,'Kayıt başarılı! Şimdi giriş yapabilirsin.', true);
+            setMode('signin');
+            document.getElementById('si_username').value = payload.username;
+        }catch(err){
+            show(hint, typeof err.data==='string'?err.data:JSON.stringify(err.data,null,2));
+        }
+    });
+
+    formSignin.addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const hint = document.getElementById('si_hint');
+        show(hint,'Giriş yapılıyor…');
+        const username = document.getElementById('si_username').value.trim();
+        const password = document.getElementById('si_password').value;
+        try{
+            // çalışan dosyadaki gibi /auth/login öncelikli
+            let data;
+            try{
+                data = await call('/auth/login',{method:'POST',auth:false,body:{username,password}});
+            }catch{
+                data = await call('/auth/signin',{method:'POST',auth:false,body:{username,password}});
+            }
+            const token = data.accessToken || data.token || data.jwt || data.access_token;
+            if(!token) throw {data:'Token alınamadı.'};
+            onLoginSuccess(token);
+            show(hint,'Giriş başarılı.', true);
+        }catch(err){
+            show(hint, typeof err.data==='string'?err.data:JSON.stringify(err.data,null,2));
+        }
+    });
+
+    function onLoginSuccess(token){
+        TOKEN = token;
+        localStorage.setItem('payday.token', token);
+        document.getElementById('auth').style.display='none';
+        document.getElementById('app').style.display='grid';
+        document.getElementById('logoutBtn').style.display='inline-flex';
+        bindHandlersOnce();
+        bootApp();
+    }
+
+    // Çıkış
+    const logoutBtn = document.getElementById('logoutBtn');
+    logoutBtn.onclick = () => {
+        TOKEN = null; ME = null;
+        localStorage.removeItem('payday.token');
+        document.getElementById('app').style.display='none';
+        document.getElementById('auth').style.display='';
+        setMode('signin');
+        logoutBtn.style.display='none';
+        ['accOut','txOut','histOut'].forEach(id=>write(id,'<pre class="muted">(—)</pre>'));
+        window.scrollTo({top:0,behavior:'smooth'});
+    };
+
+    // Token varsa otomatik oturum aç
+    (function restore(){
+        const t = localStorage.getItem('payday.token');
+        if(t){ onLoginSuccess(t); } else { bindHandlersOnce(); }
+    })();
+
+    /* ================== APP LOGIC ================== */
+    function bindHandlersOnce(){
+        if(HANDLERS_BOUND) return;
+        HANDLERS_BOUND = true;
+
+        // ——— HESAP OLUŞTUR (çalışan dosyadaki birebir akış) ———
+        document.getElementById('btnCreateAcc').onclick = async ()=>{
+            write('accOut','<pre>İstek gönderiliyor…</pre>');
+            const uid = Number(document.getElementById('uidManual').value || (ME?.id ?? 0));
+            const payload = {accountType:document.getElementById('accType').value, balance:Number(document.getElementById('accBalance').value), userId:uid};
+            try{
+                await call('/accounts/create',{method:'POST',body:payload});
+                try{
+                    const list = await call('/accounts/user/'+uid);
+                    document.getElementById('accOut').innerHTML = tableHTML(list);
+                }catch{
+                    document.getElementById('accOut').innerHTML = '<pre class="ok">Hesap oluşturuldu.</pre>';
+                }
+            }catch(e){
+                document.getElementById('accOut').innerHTML = `<pre class="err">${typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2)}</pre>`;
+            }
+        };
+
+        // ——— HESAPLARI LİSTELE (çalışan dosyadaki birebir akış) ———
+        document.getElementById('btnListMine').onclick = async ()=>{
+            write('accOut','<pre>Liste alınıyor…</pre>');
+            try{
+                const uid = Number(document.getElementById('uidManual').value || (ME?.id ?? 0));
+                const data = await call('/accounts/user/'+uid);
+                document.getElementById('accOut').innerHTML = tableHTML(data);
+            }catch(e){
+                document.getElementById('accOut').innerHTML = `<pre class="err">${typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2)}</pre>`;
+            }
+        };
+
+        // Transfer
+        document.getElementById('btnTransfer').onclick = async ()=>{
+            write('txOut','<pre>İşlem gönderiliyor…</pre>');
+            const body = {
+                fromAccountId:Number(document.getElementById('fromId').value),
+                toAccountId:Number(document.getElementById('toId').value),
+                amount:Number(document.getElementById('amount').value)
+            };
+            try{
+                const data = await call('/transactions/transfer',{method:'POST',body});
+                document.getElementById('txOut').innerHTML = `<pre>${JSON.stringify(data,null,2)}</pre>`;
+            }catch(e1){
+                // Çalışan dosya fallback’i
+                if(e1.status===404){
+                    try{
+                        const data=await call('/accounts/transfer',{method:'POST',body});
+                        document.getElementById('txOut').innerHTML = `<pre>${JSON.stringify(data,null,2)}</pre>`;
+                    }catch(e2){
+                        document.getElementById('txOut').innerHTML = `<pre class="err">${typeof e2.data==='string'?e2.data:JSON.stringify(e2.data,null,2)}</pre>`;
+                    }
+                }else{
+                    document.getElementById('txOut').innerHTML = `<pre class="err">${typeof e1.data==='string'?e1.data:JSON.stringify(e1.data,null,2)}</pre>`;
+                }
+            }
+        };
+
+        // Geçmiş
+        document.getElementById('btnHist').onclick = async ()=>{
+            write('histOut','<pre>Getiriliyor…</pre>');
+            const id = Number(document.getElementById('histId').value);
+            try{
+                const data = await call('/transactions/history/'+id);
+                document.getElementById('histOut').innerHTML = `<pre>${JSON.stringify(data,null,2)}</pre>`;
+            }catch(e){
+                document.getElementById('histOut').innerHTML = `<pre class="err">${typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2)}</pre>`;
+            }
+        };
+    }
+
+    async function bootApp(){
+        // /me varsa getir ve userId alanını doldur
+        try{
+            const me = await call('/me');
+            ME = me;
+            if(ME?.id) document.getElementById('uidManual').value = ME.id;
+            const title = document.getElementById('helloTitle');
+            const desc  = document.getElementById('helloDesc');
+            if(ME?.username){ title.textContent = `Hoş geldin, ${ME.username} 👋`; }
+            if(ME?.email){ desc.textContent = `Oturum açık (${ME.email}). Aşağıdan hesap açabilir, transfer yapabilir ve geçmişi görebilirsin.`; }
+        }catch{ /* /me olmayabilir; userId alanı zaten açık */ }
+        bindHandlersOnce();
+    }
 </script>
 </body>
 </html>

@@ -1,89 +1,61 @@
 package bank.payday.authservice.service;
 
-import java.security.Key;
-import java.time.Instant;
-import java.util.Date;
-import java.util.function.Function;
-
-import org.springframework.core.env.Environment;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Service;
-
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
 
-@Service
+import javax.crypto.SecretKey;
+import java.time.Instant;
+import java.util.Date;
+
+import org.springframework.security.core.userdetails.UserDetails;
+
+/**
+ * JJWT (0.11.x) ile HS256 imzalı JWT üretimi ve doğrulaması.
+ */
 public class JwtService {
 
-    private final Key signKey;
-    private final long expirationMs;
+    private final SecretKey jwtSigningKey;
 
-    public JwtService(Environment env) {
-        // Önce application.properties -> sonra ENV -> sonra eski isim
-        String base64Secret = firstNonBlank(
-                env.getProperty("jwt.secret"),
-                env.getProperty("APP_JWT_SECRET"),
-                env.getProperty("app.jwt.secret")
-        );
-
-        if (base64Secret == null || base64Secret.isBlank()) {
-            throw new IllegalStateException(
-                    "JWT secret bulunamadı. 'application.properties' içine jwt.secret koyun " +
-                            "veya ortam değişkeni APP_JWT_SECRET ayarlayın."
-            );
-        }
-
-        this.signKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(base64Secret));
-
-        String expProp = env.getProperty("jwt.expirationMinutes", "60");
-        long minutes;
-        try {
-            minutes = Long.parseLong(expProp.trim());
-        } catch (NumberFormatException ex) {
-            throw new IllegalStateException("jwt.expirationMinutes sayısal olmalı. Mevcut: " + expProp);
-        }
-        this.expirationMs = minutes * 60_000L;
+    public JwtService(SecretKey jwtSigningKey) {
+        this.jwtSigningKey = jwtSigningKey;
     }
 
-    private static String firstNonBlank(String... vals) {
-        for (String v : vals) {
-            if (v != null && !v.isBlank()) return v;
-        }
-        return null;
-    }
-
-    public String generateToken(String username) {
+    /** 1 saat geçerli token üretir */
+    public String generate(String username) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .setSubject(username)
                 .setIssuedAt(Date.from(now))
-                .setExpiration(Date.from(now.plusMillis(expirationMs)))
-                .signWith(signKey, SignatureAlgorithm.HS256)
+                .setExpiration(Date.from(now.plusSeconds(60 * 60)))
+                .signWith(jwtSigningKey, SignatureAlgorithm.HS256)
                 .compact();
     }
 
+    /** Filtrenin çağırdığı eski isim: token'dan subject döndürür. */
     public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+        return getAllClaims(token).getSubject();
     }
 
-    public boolean isTokenValid(String token, UserDetails user) {
-        final String username = extractUsername(token);
-        return username.equals(user.getUsername()) && !isExpired(token);
+    /** Filtrenin çağırdığı eski isim: kullanıcı adı tutarlı ve token süresi dolmamış mı? */
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        String username = extractUsername(token);
+        return username != null
+                && username.equals(userDetails.getUsername())
+                && !isExpired(token);
     }
 
+    // ---- yardımcılar ----
     private boolean isExpired(String token) {
-        return extractClaim(token, Claims::getExpiration).before(new Date());
+        Date exp = getAllClaims(token).getExpiration();
+        return exp != null && exp.before(new Date());
     }
 
-    private <T> T extractClaim(String token, Function<Claims, T> resolver) {
-        Claims claims = Jwts.parserBuilder()
-                .setSigningKey(signKey)
+    private Claims getAllClaims(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(jwtSigningKey)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
-        return resolver.apply(claims);
     }
 }

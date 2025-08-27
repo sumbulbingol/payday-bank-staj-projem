@@ -1,42 +1,27 @@
 package bank.payday.emailservice.controller;
 
-import bank.payday.emailservice.dto.MailDto;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import bank.payday.emailservice.service.Mailer;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.ResponseEntity;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
-
-@RestController
-@RequestMapping("/email")
-@RequiredArgsConstructor
 @Validated
+@RestController
+@RequestMapping("/mail")
 public class MailController {
+    private final Mailer mailer;
 
-    private final JavaMailSender mailSender;
-
-    @Value("${spring.mail.from}")
-    private String from;
+    public MailController(Mailer mailer) { this.mailer = mailer; }
 
     @PostMapping("/send")
-    public ResponseEntity<?> send(@RequestBody @Validated MailDto dto) {
-        try {
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setFrom(from);                  // Gmail çoğu zaman username'i from kabul eder
-            msg.setTo(dto.getTo());
-            msg.setSubject(dto.getSubject());
-            msg.setText(dto.getBody());
-            mailSender.send(msg);
-
-            return ResponseEntity.ok(Map.of("status", "OK", "to", dto.getTo()));
-        } catch (Exception ex) {
-            ex.printStackTrace();
-            return ResponseEntity.status(500)
-                    .body(Map.of("error", ex.getClass().getSimpleName(), "message", ex.getMessage()));
-        }
+    public ResponseEntity<?> send(
+            @RequestParam @Email @NotBlank String to,
+            @RequestParam @NotBlank String subject,
+            @RequestParam @NotBlank String body
+    ) {
+        mailer.safeSendOrLog(to, subject, body);
+        return ResponseEntity.ok().build();
     }
 }

@@ -33,35 +33,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
 
-        // /auth/** ve /h2-console/** isteklerini atla
-        String path = request.getRequestURI();
-        if (path.startsWith("/auth/") || path.startsWith("/h2-console")) {
-            chain.doFilter(request, response);
-            return;
-        }
-
+        // SADE: Header varsa doğrula; yoksa bırak geçsin.
         String header = request.getHeader("Authorization");
-        if (header == null || !header.startsWith("Bearer ")) {
-            // Header yoksa zincir devam; Authorization aşamasında 401 dönecek
-            chain.doFilter(request, response);
-            return;
-        }
-
-        String token = header.substring(7);
-
-        try {
-            String username = jwtService.extractUsername(token);
-
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails user = userDetailsService.loadUserByUsername(username);
-                if (jwtService.isTokenValid(token, user)) {
-                    var auth = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+        if (header != null && header.startsWith("Bearer ")) {
+            String token = header.substring(7);
+            try {
+                String username = jwtService.extractUsername(token);
+                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                    UserDetails user = userDetailsService.loadUserByUsername(username);
+                    if (jwtService.isTokenValid(token, user)) {
+                        var auth = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                        auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    }
                 }
+            } catch (JwtException | IllegalArgumentException ignored) {
+                // Geçersiz/expired token: auth set etmiyoruz.
             }
-        } catch (JwtException | IllegalArgumentException ignored) {
-            // İmza/format/expire vs. hatalarda auth set etmeden devam et
         }
 
         chain.doFilter(request, response);
