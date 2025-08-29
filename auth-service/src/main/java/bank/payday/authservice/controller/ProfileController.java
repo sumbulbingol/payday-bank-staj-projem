@@ -40,9 +40,7 @@ public class ProfileController {
 
     private UserProfileResponse mapToDto(UserProfile p) {
         UserProfileResponse dto = new UserProfileResponse();
-        dto.setUsername(p.getUser().getUsername()); // user artık join fetch ile yüklü
-        // Email alanı yoksa atlamaya devam:
-        // dto.setEmail(...);
+        dto.setUsername(p.getUser().getUsername());
         dto.setFirstName(p.getFirstName());
         dto.setLastName(p.getLastName());
         dto.setPhone(p.getPhone());

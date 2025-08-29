@@ -50,7 +50,8 @@ public class AuthService {
         // Outbox: UserRegistered (minimal)
         emitUserRegisteredEvent(user, null, null);
 
-        return jwtService.generate(username);
+        // IMPORTANT: userId claim’i eklenerek JWT üret
+        return jwtService.generate(user.getUsername(), user.getId());
     }
 
     /**
@@ -74,8 +75,7 @@ public class AuthService {
         UserProfile profile = userProfileRepository.findByUser_Id(user.getId()).orElseGet(() -> {
             UserProfile p = new UserProfile();
             p.setUser(user);
-            // Eğer UserProfile modelinizde email alanı yoksa setEmail çağrısını kullanmayın.
-            // p.setEmail(req.getEmail());
+            // p.setEmail(req.getEmail()); // modelde email varsa kullan
             p.setFirstName(req.getFirstName());
             p.setLastName(req.getLastName());
             p.setPhone(req.getPhone());
@@ -87,8 +87,8 @@ public class AuthService {
         // 3) Outbox: UserRegistered (payload’ı zengin doldur)
         emitUserRegisteredEvent(user, profile, req.getEmail());
 
-        // 4) JWT üret
-        return jwtService.generate(user.getUsername());
+        // 4) IMPORTANT: userId claim’i eklenerek JWT üret
+        return jwtService.generate(user.getUsername(), user.getId());
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +98,8 @@ public class AuthService {
         if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
             throw new IllegalArgumentException("Invalid credentials");
         }
-        return jwtService.generate(username);
+        // IMPORTANT: userId claim’i eklenerek JWT üret
+        return jwtService.generate(user.getUsername(), user.getId());
     }
 
     // ----------------- helpers -----------------
@@ -113,18 +114,15 @@ public class AuthService {
             payload.put("userId", user.getId());
             payload.put("username", user.getUsername());
 
-            // Email alanı profile modelinde yoksa sadece request’ten geleni koyarız.
             if (emailFromRequest != null && !emailFromRequest.isBlank()) {
                 payload.put("email", emailFromRequest);
             }
-            // İsim/soyisim/telefon/cinsiyet/dob gibi alanlar:
             if (profile != null) {
                 if (profile.getFirstName() != null) payload.put("firstName", profile.getFirstName());
                 if (profile.getLastName() != null)  payload.put("lastName",  profile.getLastName());
                 if (profile.getPhone() != null)     payload.put("phone",     profile.getPhone());
                 if (profile.getGender() != null)    payload.put("gender",    String.valueOf(profile.getGender()));
                 if (profile.getDob() != null)       payload.put("dob",       String.valueOf(profile.getDob()));
-                // profile.getEmail() varsa ve kullanmak isterseniz, modelde mevcutsa aşağıyı açabilirsiniz:
                 // if (profile.getEmail() != null) payload.put("email", profile.getEmail());
             }
 
@@ -137,7 +135,7 @@ public class AuthService {
 
             outboxRepo.save(ev);
         } catch (Exception ignored) {
-            // Outbox yazımında JSON serileştirme vb. bir sorun olursa ana akışı bozmayalım.
+            // JSON serialize hatası akışı bozmasın
         }
     }
 }

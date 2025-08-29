@@ -23,18 +23,38 @@ public class AccountController {
         this.accountService = accountService;
     }
 
-    @PostMapping("/create") // eski uç, uyumluluk için
-    public ResponseEntity<Account> create(@RequestBody Account account) {
-        return ResponseEntity.ok(accountService.create(account));
+    /* ---------- HESAP OLUŞTURMA (eski uç uyumluluk) ----------
+       İstemciden gelen userId’yi dikkate almıyoruz; her zaman X-User-Id’yi set ediyoruz. */
+    @PostMapping("/create")
+    public ResponseEntity<?> create(
+            @RequestBody Account account,
+            @RequestHeader(value = "X-User-Id", required = false) Long authUserId
+    ) {
+        if (authUserId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Missing X-User-Id header"));
+        }
+        account.setUserId(authUserId); // <- daima oturumdaki kullanıcıya aç
+        return ResponseEntity.status(HttpStatus.CREATED).body(accountService.create(account));
     }
 
+    /* ---------- HESAP AÇMA (yeni uç) ----------
+       İstemciden gelen userId’yi yok sayıp X-User-Id ile override ediyoruz. */
     @PostMapping
-    public ResponseEntity<Account> open(@Valid @RequestBody OpenAccountRequest req) {
+    public ResponseEntity<?> open(
+            @Valid @RequestBody OpenAccountRequest req,
+            @RequestHeader(value = "X-User-Id", required = false) Long authUserId
+    ) {
+        if (authUserId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Missing X-User-Id header"));
+        }
+        req.setUserId(authUserId); // <- daima oturumdaki kullanıcı
         Account created = accountService.openAccount(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    // --- Tekil hesap: iki path de çalışsın ---
+    /* ---------- Tekil hesap (değişmedi) ---------- */
     @GetMapping("/{id}")
     public ResponseEntity<Account> getById(@PathVariable Long id) {
         return ResponseEntity.ok(accountService.getById(id));
@@ -45,21 +65,38 @@ public class AccountController {
         return ResponseEntity.ok(accountService.getById(id));
     }
 
-    // --- userId + aktif filtresi (String olarak alıp parse ediyoruz) ---
+    /* ---------- Kullanıcının hesapları ----------
+       Path’te gelen userId size ait değilse 403 yerine “sizin” hesaplarınızı döndürüyoruz. */
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Account>> getByUserId(
+    public ResponseEntity<?> getByUserId(
             @PathVariable Long userId,
-            @RequestParam(value = "active", required = false) String active
+            @RequestParam(value = "active", required = false) String active,
+            @RequestHeader(value = "X-User-Id", required = false) Long authUserId
     ) {
+        if (authUserId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Missing X-User-Id header"));
+        }
         Boolean activeBool = (active == null ? null : Boolean.parseBoolean(active));
-        return ResponseEntity.ok(accountService.findByUserId(userId, activeBool));
+        Long effectiveUserId = authUserId; // <- daima oturumdaki kullanıcı
+        return ResponseEntity.ok(accountService.findByUserId(effectiveUserId, activeBool));
     }
 
+    /* ---------- Aktif hesap özetleri ----------
+       Aynı şekilde daima oturumdaki kullanıcıya göre çalıştırıyoruz. */
     @GetMapping("/summary")
-    public ResponseEntity<List<AccountSummaryResponse>> activeSummaries(@RequestParam Long userId) {
-        return ResponseEntity.ok(accountService.getActiveSummaries(userId));
+    public ResponseEntity<?> activeSummaries(
+            @RequestParam Long userId,
+            @RequestHeader(value = "X-User-Id", required = false) Long authUserId
+    ) {
+        if (authUserId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Missing X-User-Id header"));
+        }
+        return ResponseEntity.ok(accountService.getActiveSummaries(authUserId));
     }
 
+    /* ---------- Transfer (değişmedi) ---------- */
     @PostMapping("/transfer")
     public ResponseEntity<?> transfer(@RequestBody TransferRequest req) {
         if (req.getFromAccountId() == null || req.getToAccountId() == null || req.getAmount() == null) {
